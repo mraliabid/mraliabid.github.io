@@ -8,7 +8,4 @@ Live: https://mraliabid.github.io
 - `case-studies/`: anonymised write-ups of production work (no proprietary code or data).
 - `assets/Ali-Abid-Resume.pdf`: current CV.
 
-## Local preview
-```bash
-python3 -m http.server 8000   # then open http://localhost:8000
-```
+
