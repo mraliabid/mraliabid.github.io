@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stopping recurring OutOfMemory outages in a search-backed Java service | Ali Abid</title>
+  <meta name="description" content="Case study: root-causing a ~2 GB-per-request allocation in a Lucene sorted search that crashed a production Java service, and fixing it.">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap"><a class="brand" href="../">Ali Abid</a>
+  <nav aria-label="Main"><a href="../#case-studies">Case studies</a><a href="../#projects">Projects</a><a href="../#contact">Contact</a></nav></div></header>
+<main><div class="wrap">
+  <p class="meta">Case study · Production reliability · Java</p>
+  <h1>Stopping recurring OutOfMemory outages in a search-backed Java service</h1>
+  <p class="lead">A translation-memory service kept crashing under load. Its dashboards looked healthy. The cause was a single line that
+    asked Lucene for "all" results.</p>
+  <ul class="tags"><li>Java 8</li><li>Lucene</li><li>JVM memory &amp; GC</li><li>AWS ECS</li><li>Root cause analysis</li></ul>
+
+  <h2>Context</h2>
+  <p>The service stores previously translated sentences in a Lucene index of about <strong>58 million entries</strong> and serves search,
+    analysis and export requests to an order-management platform. It runs as a containerised JVM on AWS.</p>
+
+  <h2>Problem</h2>
+  <p>The service went down with <code>OutOfMemoryError: Java heap space</code>. It happened twice on one day, and the service had four incidents
+    in two weeks. Every crash interrupted translation workflows for customers. The JVM memory dashboard showed nothing alarming, because the spike
+    lasted only about six seconds and averaging smoothed it away.</p>
+
+  <h2>My role</h2>
+  <p>I owned the incident from investigation to production fix, including the write-up and follow-up monitoring.</p>
+
+  <h2>Investigation</h2>
+  <ol>
+    <li><strong>Logs over dashboards.</strong> Searching the logs for <code>OutOfMemoryError</code> and Full GC events pinned each crash
+      to a few seconds.</li>
+    <li><strong>Correlating requests.</strong> In each window, two order-scoped export jobs failed instantly and fell back to an
+      <em>entire-memory</em> export. That produced <strong>four large exports running at once</strong>.</li>
+    <li><strong>Reading the code path.</strong> The export ran a <em>sorted</em> Lucene search with <code>Integer.MAX_VALUE</code> as the hit limit.
+      In that Lucene version, the limit is capped only at the size of the <em>whole index</em>, and sort structures are allocated up front.
+      Each call therefore reserved roughly <strong>2 GB</strong>, no matter how small the requested memory was.</li>
+    <li><strong>Confirming.</strong> Four concurrent calls at about 2 GB each was more than the heap could take, which matched the crash pattern exactly.
+      A second outage the same day had the same cause.</li>
+  </ol>
+
+  <h2>Solution and trade-offs</h2>
+  <ul>
+    <li><strong>Size the search to the data:</strong> count the matching hits first, then search with exactly that limit. Memory now scales
+      with the real result size, not the index size.</li>
+    <li><strong>Limit concurrency:</strong> a semaphore caps entire-memory exports at <strong>3 at a time</strong>, and the limit is configurable.</li>
+    <li><strong>Make failures visible:</strong> the silent fallback path now logs at ERROR level, since production logs at ERROR.</li>
+    <li><strong>Regression test</strong> for the new limit, plus the existing suite on the original JDK.</li>
+    <li><strong>Rejected:</strong> skipping the fallback entirely. It was simpler, but it could break an existing business flow, so I kept the
+      behaviour and removed the danger instead.</li>
+  </ul>
+
+  <h2>Result</h2>
+  <table>
+    <tr><th>Metric</th><th>Before</th><th>After</th></tr>
+    <tr><td>Old-generation heap under load</td><td>2.57 GiB</td><td>~0.9–1 GiB, flat</td></tr>
+    <tr><td>Full GC after release</td><td>Present during spikes</td><td>None observed</td></tr>
+    <tr><td>OOM incidents after release</td><td>Recurring</td><td><strong>0</strong></td></tr>
+  </table>
+  <p>The fix was merged and deployed to production the same day the root cause was found.</p>
+
+  <h2>Lessons</h2>
+  <ul>
+    <li>Averaged dashboards hide short spikes. Check the logs for <code>OutOfMemoryError</code> and Full GC before calling memory healthy.</li>
+    <li>"Give me everything" limits like <code>Integer.MAX_VALUE</code> are rarely free. Read what the library allocates.</li>
+    <li>Fallback paths need their own limits and their own alerts.</li>
+  </ul>
+
+  <div class="callout">Details are generalised to respect confidentiality. No proprietary code or data is shown.</div>
+  <p><a href="../">← Back to portfolio</a></p>
+</div></main>
+<footer class="site"><div class="wrap">© Ali Abid</div></footer>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A 250x faster production query: 25 s to 97 ms | Ali Abid</title>
+  <meta name="description" content="Case study: replacing a full anti-join scan with a bounded window and a chunked sweep, taking a production scheduler query from 25 s to 97 ms.">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap"><a class="brand" href="../">Ali Abid</a>
+  <nav aria-label="Main"><a href="../#case-studies">Case studies</a><a href="../#projects">Projects</a><a href="../#contact">Contact</a></nav></div></header>
+<main><div class="wrap">
+  <p class="meta">Case study · Performance · SQL</p>
+  <h1>A 250x faster production query: 25 s to 97 ms</h1>
+  <p class="lead">Both join columns were already indexed, so no index could make this query fast. The fix was to ask a smaller question.</p>
+  <ul class="tags"><li>SQL</li><li>MySQL 8 / MariaDB</li><li>Java / Spring</li><li>Scheduling</li><li>Batch processing</li></ul>
+
+  <h2>Context</h2>
+  <p>An order-management platform runs a background scheduler that finds orders still missing derived financial details and creates follow-up tasks
+    for them. The check runs repeatedly throughout the day.</p>
+
+  <h2>Problem</h2>
+  <p>Each run took about <strong>25 seconds</strong> over roughly 900K rows and showed up among the database's top queries. The query was an
+    anti-join, "orders with no details row and no pending task". The relevant columns were already indexed.</p>
+
+  <h2>Why an index couldn't help</h2>
+  <p>In the normal state the answer is <em>empty</em>, because almost every order already has its details. Proving that nothing is missing means
+    the database has to visit <strong>every</strong> order. The query's cost came from the question it asked, not from the access path.
+    On one engine version, <code>NOT EXISTS</code> also materialised a whole index, which made it worse.</p>
+
+  <h2>My approach</h2>
+  <ul>
+    <li><strong>Bounded window for the frequent run:</strong> the scheduler now checks only the <strong>newest 20K orders</strong>, by
+      id range. That's where new gaps actually appear.</li>
+    <li><strong>Nightly chunked full sweep</strong> in 20K-order chunks, so old gaps are still found without a long-running query.</li>
+    <li><strong>Engine-friendly SQL:</strong> <code>LEFT JOIN … IS NULL</code> instead of <code>NOT EXISTS</code>, to avoid the materialisation.</li>
+    <li><strong>Guard rails:</strong> an atomic flag prevents overlapping runs, each chunk failure is logged and the sweep continues with a
+      summary of unchecked ranges, and a maximum-batches limit stops runaway loops. A full sweep also runs after startup.</li>
+    <li><strong>Kept compatibility:</strong> method names and log prefixes stayed the same, because dashboards and alerts depended on them.</li>
+  </ul>
+
+  <h2>Proving it was safe</h2>
+  <p>Before shipping, I ran the old and new queries against two copies of real data. Their <strong>result sets were identical</strong>
+    (with and without test-order filtering), and the union of all chunks matched the full query with no duplicates.</p>
+
+  <h2>Result</h2>
+  <table>
+    <tr><th>Measurement (production, read-only)</th><th>Value</th></tr>
+    <tr><td>Old query per run</td><td>~25 s</td></tr>
+    <tr><td>New windowed query per run</td><td><strong>96.8 ms</strong> on 706K orders</td></tr>
+    <tr><td>Oldest 20K chunk of the nightly sweep</td><td>111 ms</td></tr>
+    <tr><td>Real orders missing details after release</td><td>0</td></tr>
+  </table>
+  <p>That's about <strong>250x faster</strong> per run. Unit tests cover the scheduler, and the module suite passes.</p>
+
+  <h2>Lessons</h2>
+  <ul>
+    <li>If the steady-state answer is "nothing", a full anti-join is a full scan. Bound the question instead.</li>
+    <li>Prove equivalence with real data before you ship a rewritten query.</li>
+    <li>Production observability is part of the interface. Don't rename what alerts depend on.</li>
+  </ul>
+
+  <div class="callout">Details are generalised to respect confidentiality. No proprietary code or data is shown.</div>
+  <p><a href="../">← Back to portfolio</a></p>
+</div></main>
+<footer class="site"><div class="wrap">© Ali Abid</div></footer>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ali Abid | Senior Software Engineer, Backend & Production AI</title>
+  <meta name="description" content="Ali Abid: Senior Software Engineer (7+ years) building scalable backend systems in Java/Spring Boot and Go on AWS and Azure, focused on production AI: RAG, LLM evaluation, agents and MCP.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./">Ali Abid</a>
+    <nav aria-label="Main">
+      <a href="#case-studies">Case studies</a>
+      <a href="#projects">Projects</a>
+      <a href="#writing">Writing</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <h1>Senior Software Engineer: backend, cloud &amp; production AI</h1>
+    <p class="lead">7+ years building scalable, reliable backend systems in <strong>Java/Spring Boot and Go on AWS and Azure</strong>,
+      for telecom, retail, healthcare and language-technology platforms. I'm now focused on putting AI into production:
+      <strong>RAG, LLM evaluation, agents and MCP</strong>.</p>
+    <ul class="tags" aria-label="Core skills">
+      <li>Java</li><li>Spring Boot</li><li>Go</li><li>AWS</li><li>Kubernetes</li><li>Kafka</li>
+      <li>PostgreSQL</li><li>Redis</li><li>LLM integration</li><li>RAG</li><li>OCR / document AI</li><li>Security</li>
+    </ul>
+    <p>
+      <a class="btn primary" href="assets/Ali-Abid-Resume.pdf">Download CV (PDF)</a>
+      <a class="btn" href="https://github.com/YOUR_USERNAME">GitHub</a>
+      <a class="btn" href="https://linkedin.com/in/ali-abid">LinkedIn</a>
+    </p>
+
+    <h2 id="case-studies">Case studies</h2>
+    <p class="meta">My production code lives in private enterprise repositories under NDA. These write-ups describe the problem,
+      my approach and the <em>measured</em> result. Names and details are generalised, and no proprietary code or data is shown.</p>
+    <div class="cards">
+      <article class="card">
+        <h3><a href="case-studies/oom.html">Stopping recurring OutOfMemory outages in a search-backed Java service</a></h3>
+        <p>Root-caused a ~2 GB-per-request allocation hidden inside a Lucene sorted search.</p>
+        <p><span class="metric">Heap 2.57 GiB → ~1 GiB</span> · <span class="metric">0 OOM incidents after release</span></p>
+        <p class="meta">Java · Lucene · JVM memory · AWS ECS · Incident response</p>
+      </article>
+      <article class="card">
+        <h3><a href="case-studies/query.html">A 250x faster production query: 25 s to 97 ms</a></h3>
+        <p>When indexes can't help, change the question the query asks.</p>
+        <p><span class="metric">25 s → 97 ms</span> on 706K production records · identical result sets proven</p>
+        <p class="meta">SQL · MySQL/MariaDB · Spring · Batch processing</p>
+      </article>
+      <article class="card">
+        <h3><a href="case-studies/ocr.html">Choosing an OCR engine: 6 engines, real documents, cost vs accuracy</a></h3>
+        <p>Evaluated cloud OCR, classic OCR and vision-language models on multi-language scanned documents.</p>
+        <p><span class="metric">~2 s/page vs 8–14 min/page</span> · fluent isn't correct for Arabic</p>
+        <p class="meta">AI evaluation · OCR · AWS Textract · Google Cloud Vision · VLMs · Data protection</p>
+      </article>
+    </div>
+
+    <h2 id="projects">Projects</h2>
+    <div class="cards">
+      <article class="card">
+        <h3>docintel <span class="meta">(in progress)</span></h3>
+        <p>Document intelligence service: OCR → embeddings → pgvector → answers with page-level citations, plus an evaluation harness
+          and cost tracking. An independent rebuild inspired by my professional work, using public data only.</p>
+        <p class="meta">Spring Boot 3 · Spring AI · PostgreSQL/pgvector · Docker · Evals</p>
+      </article>
+      <article class="card">
+        <h3>pg-insight-mcp <span class="meta">(planned)</span></h3>
+        <p>A read-only MCP server that lets AI assistants analyse database performance safely: slow queries, EXPLAIN plans, index hints.</p>
+        <p class="meta">Java · Spring AI · Model Context Protocol · PostgreSQL</p>
+      </article>
+    </div>
+
+    <h2 id="writing">Writing</h2>
+    <p>Coming soon: <em>Evaluating OCR + RAG pipelines: cost vs accuracy, measured.</em></p>
+
+    <h2 id="contact">Contact</h2>
+    <p>Open to Senior Backend / AI Engineer roles (Gulf region, Europe, remote).<br>
+      Email: <a href="mailto:aliabid9994@gmail.com">aliabid9994@gmail.com</a> ·
+      <a href="https://linkedin.com/in/ali-abid">LinkedIn</a> ·
+      <a href="https://github.com/YOUR_USERNAME">GitHub</a></p>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">© Ali Abid · Case studies are generalised to respect confidentiality.</div>
+</footer>
+</body>
+</html>

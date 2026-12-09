@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choosing an OCR engine: 6 engines, real documents, cost vs accuracy | Ali Abid</title>
+  <meta name="description" content="Case study: evaluating Tesseract, PaddleOCR-VL, GLM-OCR, Unlimited-OCR, Google Cloud Vision and AWS Textract on real multi-language scanned documents.">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap"><a class="brand" href="../">Ali Abid</a>
+  <nav aria-label="Main"><a href="../#case-studies">Case studies</a><a href="../#projects">Projects</a><a href="../#contact">Contact</a></nav></div></header>
+<main><div class="wrap">
+  <p class="meta">Case study · AI evaluation · Document AI</p>
+  <h1>Choosing an OCR engine: 6 engines, real documents, cost vs accuracy</h1>
+  <p class="lead">A newer model isn't automatically a better choice. On Arabic text, the most fluent output was sometimes the most wrong.</p>
+  <ul class="tags"><li>AI evaluation</li><li>OCR</li><li>Vision-language models</li><li>AWS Textract</li><li>Google Cloud Vision</li><li>Data protection</li></ul>
+
+  <h2>Context</h2>
+  <p>Customers send scanned PDFs and photos that must be made machine-readable before further processing. Until then, this step was manual and
+    slow: operators ran a desktop OCR tool or sent files to an outside provider, taking minutes per document. The goal was an automated
+    pipeline that is accurate, affordable and safe for confidential documents.</p>
+
+  <h2>My role</h2>
+  <p>I designed and ran the evaluation, wrote the recommendation for leadership and the system design for the service, and built the
+    test tooling.</p>
+
+  <h2>What I compared</h2>
+  <table>
+    <tr><th>Engine</th><th>Type</th><th>Hosting</th></tr>
+    <tr><td>Tesseract (via OCRmyPDF)</td><td>Classic OCR</td><td>Self-hosted, CPU</td></tr>
+    <tr><td>PaddleOCR-VL</td><td>Vision-language model</td><td>Self-hosted</td></tr>
+    <tr><td>GLM-OCR</td><td>Vision-language model (~1.3B parameters)</td><td>Self-hosted</td></tr>
+    <tr><td>Unlimited-OCR</td><td>Vision-language model (3B)</td><td>Self-hosted</td></tr>
+    <tr><td>Google Cloud Vision</td><td>Cloud OCR API</td><td>Managed (EU endpoint)</td></tr>
+    <tr><td>AWS Textract</td><td>Cloud document API</td><td>Managed</td></tr>
+  </table>
+  <p>The test sets were approved for testing and included real multi-page documents: printed Latin-script letters, labels with small print,
+    handwritten amounts, and <strong>Arabic and Persian</strong> identity and contract documents. I measured word recall against
+    reference text, seconds per page, CPU/RAM use and cost per page.</p>
+
+  <h2>Key findings</h2>
+  <ul>
+    <li><strong>Speed:</strong> cloud OCR ran at about <strong>2 s/page</strong>. Vision-language models on CPU took <strong>8–14 minutes per
+      dense page</strong>. One model used just 1 of 12 cores because it decodes token by token, so more vCPUs didn't help. Only a GPU would.</li>
+    <li><strong>Accuracy:</strong> on printed Latin text, the best engines reached word recall of <strong>0.99</strong>. Cloud Vision was the only
+      engine that read a Persian ID document at all.</li>
+    <li><strong>Fluent but wrong:</strong> one self-hosted model produced natural-looking Arabic with roughly the right word count that was
+      <em>incorrect</em>. On a photographed contract it invented text and got stuck repeating a phrase.</li>
+    <li><strong>Right-to-left problems:</strong> one cloud engine read printed Arabic well but put digits in the <em>wrong order</em>. It couldn't
+      read Arabic handwriting.</li>
+    <li><strong>Reliability:</strong> Tesseract was the only self-hosted engine that finished every page. I also found a silent-failure bug
+      where a dropped model-server connection produced an empty page with a success code. Pipelines must treat that as a failure.</li>
+    <li><strong>Resources:</strong> one 3B model needed about 19 GB of RAM and looped on watermarks.</li>
+  </ul>
+
+  <h2>Cost and data protection</h2>
+  <ul>
+    <li>Costs were modelled as a <strong>fixed monthly part plus a per-1,000-page price</strong> using public list prices (for example,
+      Cloud Vision: first 1,000 pages free, then USD 1.50 per 1,000). I didn't use any invented volume assumptions.</li>
+    <li>External engines are allowed only for <strong>low-security documents</strong>, through a <strong>fail-closed gate</strong>: if a document's
+      security level is unknown, it never leaves the platform.</li>
+  </ul>
+
+  <h2>Recommendation</h2>
+  <ul>
+    <li>Use cloud OCR for eligible low-security documents, with a self-hosted classic engine as the default and fallback.</li>
+    <li>Use self-hosted vision-language models only on GPU hardware, never on CPU in production.</li>
+    <li>Route handwriting and non-Latin scripts through human review until an engine proves itself on ground truth.</li>
+    <li>Before choosing a vendor, benchmark at a larger scale on representative documents and get business sign-off on quality vs cost.</li>
+  </ul>
+
+  <h2>Lessons</h2>
+  <ul>
+    <li><strong>Evaluate with ground truth.</strong> "Looks right" isn't a metric, especially for scripts the reviewer can't read.</li>
+    <li>Measure speed and resources on <em>real</em> dense pages. Small test images flatter models.</li>
+    <li>Data protection is an architecture decision. Build the gate first.</li>
+  </ul>
+
+  <div class="callout">Details are generalised to respect confidentiality. No customer documents, proprietary code or internal data are shown.</div>
+  <p><a href="../">← Back to portfolio</a></p>
+</div></main>
+<footer class="site"><div class="wrap">© Ali Abid</div></footer>
+</body>
+</html>
